@@ -1,4 +1,4 @@
-# Only the three endpoints are reachable from the web.
+# Keep the library, config and saved data private; only the endpoints are public.
 <FilesMatch "^(lib|config|config\.sample)\.php$|\.(json|js|md)$">
   Require all denied
 </FilesMatch>

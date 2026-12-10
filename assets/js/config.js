@@ -36,7 +36,7 @@ window.SITE = {
   // Online payment (Pesapal: M-Pesa, Airtel Money, cards).
   // Address of the payment server, e.g. "https://pay.riarateatours.co.ke".
   // "" turns online payment off (shop and tours).
-  paymentsUrl: "",
+  paymentsUrl: "https://pay.riarateatours.co.ke",
   // Tour bookings: deposit paid online, as a % of the total (balance on arrival).
   depositPercent: 50,
   // Used only when one booking mixes KES and US$ prices: the deposit is then
