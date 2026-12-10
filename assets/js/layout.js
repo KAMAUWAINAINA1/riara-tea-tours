@@ -150,6 +150,7 @@
     const form = e.target.closest("form[data-enquiry]");
     if (!form) return;
     e.preventDefault();
+    if (e.submitter && e.submitter.value === "pay") return; // handled by tours-render.js
     if (!form.reportValidity()) return;
     const data = new FormData(form);
     const lines = ["Hello Riara Tea Tours, I'd like to make a booking enquiry:", ""];

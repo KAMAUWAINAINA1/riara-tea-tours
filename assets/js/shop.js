@@ -1,5 +1,6 @@
 /* Builds the shop from products.js and handles the order basket.
-   Orders are sent by WhatsApp or email (no online payment yet).
+   Orders are paid online through Pesapal (see server/pesapal) or sent
+   by WhatsApp or email.
    You shouldn't need to edit this file to change products or prices. */
 (function () {
   const S = window.SITE;
@@ -99,6 +100,7 @@
       if (!L.length) { summary.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
       if (!form.reportValidity()) return;
       const d = new FormData(form);
+      if (e.submitter && e.submitter.value === "pay") { pay(d, e.submitter); return; }
       const total = L.reduce((a, l) => a + l.sub, 0);
       const text = [
         "Hello Riara Tea, I'd like to order:",
@@ -109,6 +111,7 @@
         `Name: ${d.get("name")}`,
         `Phone: ${d.get("phone")}`,
         `Delivery: ${d.get("delivery")}`,
+        d.get("email") ? `Email: ${d.get("email")}` : null,
         d.get("address") ? `Location: ${d.get("address")}` : null,
         d.get("notes") ? `Notes: ${d.get("notes")}` : null,
       ].filter((x) => x !== null).join("\n");
@@ -118,6 +121,52 @@
         window.open(window.waLink(text), "_blank", "noopener");
       }
     });
+  }
+
+  // ----- Online payment through Pesapal -----
+  const payBox = form && form.querySelector("[data-pay]");
+  if (payBox && S.paymentsUrl) payBox.hidden = false;
+
+  async function pay(d, btn) {
+    const err = payBox.querySelector(".pay-error");
+    const label = btn.textContent;
+    err.textContent = "";
+    btn.disabled = true;
+    btn.textContent = "Opening secure payment…";
+    try {
+      const body = Object.fromEntries(["name", "phone", "email", "delivery", "address", "notes"].map((k) => [k, d.get(k) || ""]));
+      body.items = basket;
+      const res = await fetch(S.paymentsUrl + "/checkout.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok || !out.redirect_url) throw new Error(out.error || "We could not start the payment.");
+      location.href = out.redirect_url;
+    } catch (ex) {
+      err.textContent = (ex.message || "We could not start the payment.") + " You can also send your order by WhatsApp below.";
+      btn.disabled = false;
+      btn.textContent = label;
+    }
+  }
+
+  // Customers come back here from Pesapal with ?payment=…&ref=…
+  const params = new URLSearchParams(location.search);
+  const result = params.get("payment");
+  const notice = document.getElementById("pay-notice");
+  if (result && notice) {
+    const ref = (params.get("ref") || "").replace(/[^A-Z0-9-]/gi, "");
+    const msgs = {
+      success: ["Thank you, your payment was received.", `Your order number is ${ref}. We'll contact you shortly to arrange delivery or collection.`],
+      pending: ["Your payment is being processed.", `Order ${ref}. If you completed the payment we'll confirm by phone. If not, you can try again below.`],
+      failed: ["Your payment didn't go through.", "Nothing was charged. Please try again, or send your order by WhatsApp."],
+      cancelled: ["Payment cancelled.", "Your order is still here if you'd like to try again."],
+    };
+    const m = msgs[result];
+    if (m) {
+      notice.innerHTML = `<strong>${m[0]}</strong>${m[1]}`;
+      notice.classList.toggle("is-failed", result === "failed");
+      notice.hidden = false;
+      if (result === "success") basket = {};
+      history.replaceState(null, "", location.pathname);
+    }
   }
 
   update();

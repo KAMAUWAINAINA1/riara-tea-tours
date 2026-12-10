@@ -26,15 +26,42 @@ python3 -m http.server 8000
 # open http://localhost:8000
 ```
 
-## Shop orders
+## Online payments (Pesapal)
 
-The shop (`shop.html`) lets visitors pick quantities and send the order by WhatsApp
-or email. Nothing is charged online; Riara confirms delivery and takes payment by M-Pesa.
+Payments go through Pesapal (M-Pesa, Airtel Money, Visa/Mastercard).
 
-## Bookings
+- **Shop:** visitors pay for their tea online, or send the order by WhatsApp or email.
+  Delivery is arranged afterwards.
+- **Tours:** on each tour page, guests choose a date and the number of guests per price, then
+  pay the deposit (`depositPercent` in `config.js`, 50% per our policy) and the balance on
+  arrival. Online booking needs at least 48 hours' notice, fewer than 10 guests, a day the tour
+  runs (`days`) and at least the smallest group (`groupSize`). KES prices are charged in KES and
+  US$ prices in US$. If one booking mixes both, it's charged in US$ at `kesPerUsd`. The WhatsApp
+  and email booking options still work for everything, including schools (`payOnline: false`).
 
-For now the booking forms open WhatsApp (or the visitor's email app) with a pre-filled
-message. When email is set up, this can switch to a form service such as Formspree or Web3Forms.
+Prices always come from the live `products.js` and the `prices` table in `tours.js`, so
+editing a price there is enough.
+
+GitHub Pages can't keep the Pesapal secret key, so payments go through small PHP files in
+`server/pesapal/`, hosted on the cPanel server at `pay.riarateatours.co.ke`.
+
+**Setting it up (once):**
+1. cPanel → Domains: create `pay.riarateatours.co.ke` (Zone Editor gets an A record to
+   102.130.123.32), then run AutoSSL so it has HTTPS.
+2. Upload everything in `server/pesapal/` to that subdomain's folder.
+3. Copy `config.sample.php` to `config.php` there and fill in the Pesapal consumer key and
+   secret (Pesapal dashboard → Invoices → My Invoices → Settings; the newer Developer
+   Settings page shows them blank), set `'live' => true`, and point `data_dir` outside public_html.
+4. In `assets/js/config.js` set `paymentsUrl` to `https://pay.riarateatours.co.ke` and push.
+
+When a payment goes through, an email goes to info@riarateatours.co.ke (and a receipt to the
+customer if they gave an email). Each payment is also saved as a JSON file in `data_dir`, and
+it appears in the Pesapal dashboard.
+
+## Enquiries
+
+The contact page form and the tour pages' WhatsApp/email buttons open WhatsApp (or the
+visitor's email app) with a pre-filled message.
 
 ## Publishing
 

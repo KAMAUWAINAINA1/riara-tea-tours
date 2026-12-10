@@ -10,6 +10,14 @@
    To feature a tour on the home page: set featured: true.
    Fields you don't need (duration, days, times, groupSize,
    itinerary, addons, notes, gallery, videos) can be left out.
+
+   ONLINE BOOKING: guests can pay a deposit online for any tour.
+   It is priced from "prices": rows written like "KES 2,500",
+   "US$45" or "Free" become bookable; other rows are just shown.
+   "days" (e.g. "Tuesday – Saturday") limits which days can be
+   booked (default Monday – Saturday), and the first number in
+   "groupSize" is the smallest group. Set payOnline: false to
+   turn it off for one tour.
    Photos live in assets/img/. Videos (optional) live in assets/video/.
    ========================================================= */
 window.TOURS = [
@@ -76,6 +84,7 @@ window.TOURS = [
       ["Children under 2", "Free"],
       ["Groups of 5 or more adults", "Children go free"],
     ],
+    childrenFreeWithAdults: 5,   // online booking applies the rule above
     intro:
       "See the whole journey of tea in one day. Start at Maramba Tea Factory, where a guide shows you how green leaf is processed and packed. Then come to Riara Farm to get your hands in the soil, plant a tea tree of your own, and relax over a tasting and lunch in the garden.",
     itinerary: [
@@ -118,6 +127,7 @@ window.TOURS = [
     languages: "English & Kiswahili",
     priceFrom: "KES 1,000",
     prices: [["Per student", "KES 1,000"]],
+    payOnline: false,            // schools agree terms with us directly
     intro:
       "A day of learning on a working farm. Students get the full tour experience and an in-depth explanation of how every part of the farm works, from tea to dairy, sheep and avocados.",
     itinerary: [

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Shop | Riara Tea</title>
-  <meta name="description" content="Shop Riara tea from Limuru, Kenya: whole-leaf orthodox black tea, everyday tea bags and chamomile. Order by WhatsApp or email.">
+  <meta name="description" content="Shop Riara tea from Limuru, Kenya: whole-leaf orthodox black tea, everyday tea bags and chamomile. Pay online by M-Pesa, Airtel Money or card, or order by WhatsApp.">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Poiret+One&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
@@ -22,10 +22,11 @@
 
   <section class="section">
     <div class="wrap">
+      <div class="pay-notice" id="pay-notice" role="status" hidden></div>
       <div class="section-head center">
         <span class="eyebrow">From our farm to your cup</span>
         <h2>Shop Riara tea</h2>
-        <p class="lead">Choose your tea and quantity, then send us your order on WhatsApp or by email. We'll confirm the total, delivery and payment by M-Pesa.</p>
+        <p class="lead">Choose your tea and quantity, then pay online by M-Pesa, Airtel Money or card, or send us your order on WhatsApp.</p>
       </div>
       <div class="products" id="products"></div>
     </div>
@@ -38,7 +39,7 @@
         <h2>Order summary</h2>
         <ul class="order-lines" id="order-lines"></ul>
         <div class="order-total"><span>Total</span><strong id="order-total">KES 0</strong></div>
-        <p class="small-print">Delivery costs depend on your location. We'll confirm them before you pay. You can also collect your tea at the farm or buy it after a tour.</p>
+        <p class="small-print">The total covers your tea. Delivery costs depend on your location; we'll confirm them with you after your order. You can also collect your tea at the farm or buy it after a tour.</p>
       </div>
       <form class="panel form" id="order-form">
         <h3>Your details</h3>
@@ -46,6 +47,7 @@
           <label>Name<input name="name" required autocomplete="name"></label>
           <label>Phone<input name="phone" type="tel" required autocomplete="tel"></label>
         </div>
+        <label>Email (optional, for your receipt)<input name="email" type="email" autocomplete="email"></label>
         <label>Delivery<select name="delivery">
           <option>Deliver to me (Nairobi &amp; surrounding areas)</option>
           <option>Deliver to me (elsewhere in Kenya)</option>
@@ -53,6 +55,11 @@
         </select></label>
         <label>Delivery location (optional)<input name="address" placeholder="Estate, town or nearest landmark" autocomplete="street-address"></label>
         <label>Notes (optional)<textarea name="notes" rows="3" placeholder="Gift message, preferred delivery day…"></textarea></label>
+        <div class="pay-box" data-pay hidden>
+          <button class="btn" type="submit" value="pay">Pay now</button>
+          <p class="pay-methods">M-Pesa · Airtel Money · Visa · Mastercard, securely through Pesapal</p>
+          <p class="pay-error" aria-live="polite"></p>
+        </div>
         <button class="btn btn-wa" type="submit" value="whatsapp"><span data-icon="wa"></span> Send order via WhatsApp</button>
         <p class="form-alt">or <button type="submit" value="email">send by email</button></p>
       </form>

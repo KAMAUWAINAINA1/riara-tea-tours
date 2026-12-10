@@ -1,0 +1,4 @@
+# Only the three endpoints are reachable from the web.
+<FilesMatch "^(lib|config|config\.sample)\.php$|\.(json|js|md)$">
+  Require all denied
+</FilesMatch>

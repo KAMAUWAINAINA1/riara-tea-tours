@@ -33,6 +33,16 @@ window.SITE = {
     ["45 min", "From Nairobi"],
   ],
 
+  // Online payment (Pesapal: M-Pesa, Airtel Money, cards).
+  // Address of the payment server, e.g. "https://pay.riarateatours.co.ke".
+  // "" turns online payment off (shop and tours).
+  paymentsUrl: "",
+  // Tour bookings: deposit paid online, as a % of the total (balance on arrival).
+  depositPercent: 50,
+  // Used only when one booking mixes KES and US$ prices: the deposit is then
+  // charged in US$, converting the KES part at this rate.
+  kesPerUsd: 130,
+
   // Optional banner shown at the very top of every page.
   // Set to "" to hide it.
   announcement: "",

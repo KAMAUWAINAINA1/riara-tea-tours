@@ -1,2 +1,4 @@
 original/
 .DS_Store
+server/pesapal/config.php
+server/pesapal/data/
