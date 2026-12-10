@@ -358,6 +358,7 @@ body.home .site-header.scrolled { background: rgba(255,255,255,.97); border-bott
 .member-body p { color: var(--muted); font-size: .97rem; margin: 0; }
 
 /* Online payment (shop) */
+.pay-box[hidden] { display: none; }
 .pay-box { display: grid; gap: 6px; padding-bottom: 18px; margin-bottom: 6px; border-bottom: 1px solid var(--line); }
 .pay-box .btn { justify-content: center; }
 .pay-box .btn[disabled] { opacity: .6; cursor: progress; transform: none; }
