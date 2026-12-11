@@ -21,6 +21,19 @@
   const wa = (text) => `https://wa.me/${S.whatsapp}?text=${encodeURIComponent(text || "Hello Riara Tea Tours, I'd like to ask about a tour.")}`;
   window.waLink = wa;
 
+  // After an online payment: remember what was paid for, so the thank-you
+  // message can offer a "Send my receipt on WhatsApp" button.
+  window.saveReceipt = (ref, details) => {
+    try { localStorage.setItem("riara-receipt", JSON.stringify({ ref, details })); } catch (e) {}
+  };
+  window.receiptButton = (ref, what) => {
+    let r = null;
+    try { r = JSON.parse(localStorage.getItem("riara-receipt") || "null"); } catch (e) {}
+    if (!r || r.ref !== ref) return "";
+    const text = `Hello Riara Tea Tours, I've just paid online for my ${what} (reference ${ref}):\n\n${r.details}`;
+    return `<p class="receipt-wa"><a class="btn btn-wa btn-sm" href="${wa(text)}" target="_blank" rel="noopener">${icons.wa} Send my receipt on WhatsApp</a></p>`;
+  };
+
   const icons = {
     phone: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.6a1 1 0 0 1-.25 1z"/></svg>',
     mail: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 4-8 5-8-5V6l8 5 8-5z"/></svg>',

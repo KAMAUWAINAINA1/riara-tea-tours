@@ -378,3 +378,4 @@ body.home .site-header.scrolled { background: rgba(255,255,255,.97); border-bott
 .quote-due { font-size: 1.05rem; padding: 4px 0; }
 .quote small { color: var(--muted); }
 .panel .pay-notice { margin-bottom: 18px; padding: 14px 16px; }
+.receipt-wa { margin: 12px 0 0; }

@@ -74,6 +74,7 @@ try {
         'details'    => [
             'Tour'                    => $t['title'],
             'Date'                    => $date->format('l j F Y'),
+            'Time'                    => $t['times'] ?: '',
             'Guests'                  => $guests,
             'Full price'              => money($total, $currency) . (count($currencies) > 1 ? " (KES prices at {$settings['kes_per_usd']} KES per US$)" : ''),
             "Deposit paid ($pct%)"    => money($deposit, $currency),

@@ -120,7 +120,7 @@
               <input type="hidden" name="tour" data-label="Tour" value="${t.title}">
               <label>Your name<input name="name" data-label="Name" required autocomplete="name"></label>
               <label>Phone<input name="phone" data-label="Phone" type="tel" required autocomplete="tel"></label>
-              ${payable ? `<label>Email (optional, for your receipt)<input name="email" data-label="Email" type="email" autocomplete="email"></label>` : ""}
+              ${payable ? `<label>Email (needed to pay online, for your receipt)<input name="email" data-label="Email" type="email" autocomplete="email"></label>` : ""}
               <label>Date<input name="date" data-label="Preferred date" type="date"${payable ? ` min="${isoDate(minDate())}"` : ""}></label>
               ${rates.length
                 ? `<fieldset class="guests"><legend>Guests</legend>${rates.map((r, i) => `
@@ -169,6 +169,11 @@
       const q = quote(form);
       const problem = dateError(d.get("date")) || (q.error === "" ? "Please add the number of guests." : q.error);
       if (problem) { err.textContent = problem; return; }
+      if (!d.get("email")) {
+        err.textContent = "Please enter your email address so we can send your receipt.";
+        form.querySelector("[name=email]").focus();
+        return;
+      }
       const guests = {};
       rates.forEach((r, i) => { const n = parseInt(d.get("g" + i), 10); if (n > 0) guests[r.label] = n; });
       const label = btn.textContent;
@@ -182,6 +187,22 @@
         });
         const out = await res.json().catch(() => ({}));
         if (!res.ok || !out.redirect_url) throw new Error(out.error || "We could not start the payment.");
+        const dateText = new Date(d.get("date") + "T00:00:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+        window.saveReceipt(out.ref, [
+          `Tour: ${t.title}`,
+          `Date: ${dateText}${t.times ? ` (${t.times})` : ""}`,
+          "",
+          ...rates.map((r) => [r, guests[r.label]]).filter(([, n]) => n).map(([r, n]) => `• ${n} × ${r.label} (${r.text})`),
+          "",
+          `Total: ${money(q.total, q.currency)}`,
+          `Deposit paid (${pct}%): ${money(q.deposit, q.currency)}`,
+          `Balance on arrival: ${money(q.total - q.deposit, q.currency)}`,
+          "",
+          `Name: ${d.get("name")}`,
+          `Phone: ${d.get("phone")}`,
+          `Email: ${d.get("email")}`,
+          d.get("message") ? `Message: ${d.get("message")}` : null,
+        ].filter((x) => x !== null).join("\n"));
         location.href = out.redirect_url;
       } catch (ex) {
         err.textContent = (ex.message || "We could not start the payment.") + " You can also send your booking by WhatsApp below.";
@@ -203,7 +224,7 @@
   };
   if (result && msgs[result] && notice) {
     const ref = (params.get("ref") || "").replace(/[^A-Z0-9-]/gi, "");
-    notice.innerHTML = `<strong>${msgs[result][0]}</strong>${msgs[result][1]}${ref ? `<br><small>Booking reference: ${ref}</small>` : ""}`;
+    notice.innerHTML = `<strong>${msgs[result][0]}</strong>${msgs[result][1]}${ref ? `<br><small>Booking reference: ${ref}</small>` : ""}` + (result === "success" ? window.receiptButton(ref, "tour booking") : "");
     notice.classList.toggle("is-failed", result === "failed");
     notice.hidden = false;
     history.replaceState(null, "", `${location.pathname}?id=${encodeURIComponent(t.id)}`);

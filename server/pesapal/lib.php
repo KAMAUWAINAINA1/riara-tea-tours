@@ -137,6 +137,11 @@ function site_settings() {
     return [
         'deposit_percent' => js_number($src, 'depositPercent') ?: 50,
         'kes_per_usd'     => js_number($src, 'kesPerUsd'),
+        'phone'           => js_string($src, 'phone'),
+        'whatsapp'        => js_string($src, 'whatsapp'),
+        'email'           => js_string($src, 'email'),
+        'address'         => js_string($src, 'address'),
+        'map_url'         => js_string($src, 'mapUrl'),
     ];
 }
 
@@ -191,6 +196,7 @@ function tours() {
         $size = js_string($b, 'groupSize');
         $list[$id] = [
             'title'           => js_string($b, 'title') ?: $id,
+            'times'           => js_string($b, 'times'),
             'rates'           => $rates,
             'days'            => tour_days(js_string($b, 'days')),
             'min_group'       => $size && preg_match('/^(\d+)/', $size, $sm) ? (int) $sm[1] : 1,
@@ -251,32 +257,115 @@ function money($n, $currency = 'KES') {
     return $currency === 'USD' ? 'US$' . number_format($n, 2) : 'KES ' . number_format($n);
 }
 
-function notify($o) {
+/* Everything the emails and WhatsApp messages say about one paid order. */
+function order_summary($o) {
+    $site = site_settings();
     $lines = [];
-    foreach ($o['items'] as $i) $lines[] = "  {$i['qty']} x {$i['name']} @ " . money($i['price'], $i['currency']) . ' = ' . money($i['qty'] * $i['price'], $i['currency']);
-    $items = implode("\n", $lines);
-    $details = '';
-    foreach ($o['details'] as $k => $v) if ($v !== '' && $v !== null) $details .= "$k: $v\n";
+    foreach ($o['items'] as $i) {
+        $lines[] = "{$i['qty']} x {$i['name']} @ " . money($i['price'], $i['currency']) . ' = ' . money($i['qty'] * $i['price'], $i['currency']);
+    }
+    $details = [];
+    foreach ($o['details'] as $k => $v) if ($v !== '' && $v !== null) $details[] = "$k: $v";
+    $payment = 'Paid: ' . money($o['total'], $o['currency'])
+        . ($o['payment_method'] ? " via {$o['payment_method']}" : '')
+        . ($o['confirmation_code'] ? " (code {$o['confirmation_code']})" : '');
+    return ['site' => $site, 'lines' => $lines, 'details' => $details, 'payment' => $payment, 'is_tour' => $o['kind'] === 'tour'];
+}
+
+function notify($o) {
+    $s = order_summary($o);
     $c = $o['customer'];
-    $paid = money($o['total'], $o['currency']);
-    $isTour = $o['kind'] === 'tour';
-    $headers = 'From: ' . cfg('mail_from') . "\r\nContent-Type: text/plain; charset=UTF-8";
+    $site = $s['site'];
+    $isTour = $s['is_tour'];
+    $what = $isTour ? 'tour booking' : 'tea order';
+    $items = '  ' . implode("\n  ", $s['lines']);
+    $details = implode("\n", $s['details']);
+    $waCustomer = 'https://wa.me/' . wa_number($c['phone']);
+    $contact = "Phone: {$site['phone']}\nWhatsApp: https://wa.me/{$site['whatsapp']}\nEmail: {$site['email']}";
 
-    $warn = $o['status'] === 'amount_mismatch' ? "WARNING: Pesapal reports a different amount or currency. Check the dashboard first.\n\n" : '';
-    mail(cfg('notify_email'),
+    // To Riara
+    $warn = $o['status'] === 'amount_mismatch' ? "WARNING: Pesapal reports a different amount or currency. Check the Pesapal dashboard before acting on this.\n\n" : '';
+    $todo = $isTour ? "Please confirm the date with the guest." : "Please arrange delivery or collection with the buyer.";
+    send_mail(cfg('notify_email'),
         ($isTour ? 'Tour deposit paid' : 'Paid tea order') . " {$o['ref']} - {$c['name']}",
-        $warn . ($isTour ? "A tour booking deposit has been paid through Pesapal. Please confirm the date with the guest.\n\n" : "A shop order has been paid through Pesapal.\n\n")
-        . "Reference: {$o['ref']}\nPaid: $paid via {$o['payment_method']} (code {$o['confirmation_code']})\n\n"
-        . "$items\n\n{$details}\nName: {$c['name']}\nPhone: {$c['phone']}\nEmail: {$c['email']}\n",
-        $headers);
+        $warn . "A $what has been paid online. $todo\n\n"
+        . "Reference: {$o['ref']}\n{$s['payment']}\n\n"
+        . ($isTour ? "Guests:\n" : "Items:\n") . "$items\n\n$details\n\n"
+        . "CUSTOMER\nName: {$c['name']}\nPhone: {$c['phone']}\nWhatsApp: $waCustomer\nEmail: " . ($c['email'] ?: '-') . "\n",
+        $c['email'] ?: null);
 
+    // To the buyer
     if ($c['email'] && $o['status'] === 'paid') {
         $next = $isTour
-            ? "We'll be in touch shortly to confirm your visit. The balance is paid when you arrive.\nCancellations and changes follow our booking policy: " . cfg('site_url') . "/policies.html"
-            : "We'll be in touch shortly to arrange delivery or collection.";
-        mail($c['email'], ($isTour ? 'Your Riara Tea Tours booking ' : 'Your Riara Tea order ') . $o['ref'],
-            "Hello {$c['name']},\n\nThank you! We've received your payment of $paid.\n\n$items\n\n$details\n$next\n\nRiara Tea Tours, Limuru\n" . cfg('site_url') . "\n",
-            $headers);
+            ? "We'll contact you shortly to confirm your visit. The balance is paid when you arrive.\n\n"
+              . "Where: {$site['address']}\nMap: {$site['map_url']}\n\nCancellations and changes: " . cfg('site_url') . "/policies.html"
+            : "We'll contact you shortly to arrange delivery or collection.";
+        send_mail($c['email'],
+            ($isTour ? 'Your Riara Tea Tours booking ' : 'Your Riara Tea order ') . $o['ref'],
+            "Hello {$c['name']},\n\nThank you! We've received your payment. Here are the details of your $what.\n\n"
+            . "Reference: {$o['ref']}\n{$s['payment']}\n\n"
+            . ($isTour ? "Guests:\n" : "Items:\n") . "$items\n\n$details\n\n$next\n\n"
+            . "Questions? Reply to this email or contact us:\n$contact\n\nRiara Tea Tours, Limuru\n" . cfg('site_url') . "\n",
+            cfg('notify_email'));
+    }
+
+    // WhatsApp (only when the WhatsApp Cloud API is configured)
+    whatsapp_notify($o, $s);
+}
+
+function send_mail($to, $subject, $body, $replyTo = null) {
+    $headers = 'From: ' . cfg('mail_from') . "\r\nContent-Type: text/plain; charset=UTF-8"
+        . ($replyTo ? "\r\nReply-To: $replyTo" : '');
+    if (!mail($to, '=?UTF-8?B?' . base64_encode($subject) . '?=', $body, $headers)) error_log("[pesapal] mail to $to failed");
+}
+
+/* "0712 345 678" / "+254712345678" / "712345678" -> "254712345678" */
+function wa_number($phone) {
+    $d = preg_replace('/\D/', '', $phone);
+    if (strpos($d, '0') === 0 && strlen($d) === 10) return '254' . substr($d, 1);
+    if (strlen($d) === 9 && ($d[0] === '7' || $d[0] === '1')) return '254' . $d;
+    return $d;
+}
+
+/* WhatsApp Business Cloud API (Meta). Off until 'whatsapp' is filled in config.php.
+   Business-initiated messages must use templates approved in Meta's WhatsApp Manager;
+   see config.sample.php for the exact template text. Each template has 3 variables:
+   {{1}} name / customer, {{2}} what was paid, {{3}} the full details on one line. */
+function whatsapp_notify($o, $s) {
+    $wa = cfg('whatsapp');
+    if (!$wa || empty($wa['token']) || empty($wa['phone_number_id'])) return;
+    $c = $o['customer'];
+    $one = function ($t) { return trim(preg_replace('/\s+/', ' ', $t)); }; // templates allow no newlines
+    $details = $one(implode(' · ', array_merge(["Ref {$o['ref']}"], $s['lines'], $s['details'])));
+    $paid = $one(($s['is_tour'] ? 'tour deposit' : 'tea order') . ' · ' . $s['payment']);
+
+    if (!empty($wa['business_to']) && !empty($wa['template_business'])) {
+        whatsapp_template($wa, $wa['business_to'], $wa['template_business'],
+            [$one("{$c['name']} (+" . wa_number($c['phone']) . ($c['email'] ? ", {$c['email']}" : '') . ')'), $paid, $details]);
+    }
+    if ($o['status'] === 'paid' && !empty($wa['template_customer'])) {
+        whatsapp_template($wa, wa_number($c['phone']), $wa['template_customer'], [$one($c['name']), $paid, $details]);
+    }
+}
+
+function whatsapp_template($wa, $to, $template, $params) {
+    try {
+        $r = http_json('POST', 'https://graph.facebook.com/v21.0/' . $wa['phone_number_id'] . '/messages', [
+            'messaging_product' => 'whatsapp',
+            'to'       => $to,
+            'type'     => 'template',
+            'template' => [
+                'name'       => $template,
+                'language'   => ['code' => $wa['language'] ?? 'en'],
+                'components' => [[
+                    'type'       => 'body',
+                    'parameters' => array_map(function ($p) { return ['type' => 'text', 'text' => mb_substr($p, 0, 1000)]; }, $params),
+                ]],
+            ],
+        ], $wa['token']);
+        if (empty($r['messages'])) error_log('[whatsapp] ' . json_encode($r));
+    } catch (Throwable $e) {
+        error_log('[whatsapp] ' . $e->getMessage());
     }
 }
 
@@ -301,13 +390,14 @@ function json_endpoint() {
 function fail($msg, $code = 400) { http_response_code($code); echo json_encode(['error' => $msg]); exit; }
 function field($in, $k, $max = 200) { return trim(mb_substr((string) ($in[$k] ?? ''), 0, $max)); }
 
-function customer_from($in, $extra = []) {
+function customer_from($in) {
     $c = [
         'name'  => field($in, 'name', 80),
         'phone' => preg_replace('/[^0-9+]/', '', field($in, 'phone', 30)),
         'email' => field($in, 'email', 120),
     ];
     if ($c['name'] === '' || strlen($c['phone']) < 9) fail('Please enter your name and phone number.');
-    if ($c['email'] !== '' && !filter_var($c['email'], FILTER_VALIDATE_EMAIL)) fail('Please check your email address.');
+    if ($c['email'] === '') fail('Please enter your email address so we can send your receipt.');
+    if (!filter_var($c['email'], FILTER_VALIDATE_EMAIL)) fail('Please check your email address.');
     return $c;
 }

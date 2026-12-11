@@ -100,11 +100,8 @@
       if (!L.length) { summary.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
       if (!form.reportValidity()) return;
       const d = new FormData(form);
-      if (e.submitter && e.submitter.value === "pay") { pay(d, e.submitter); return; }
       const total = L.reduce((a, l) => a + l.sub, 0);
-      const text = [
-        "Hello Riara Tea, I'd like to order:",
-        "",
+      const details = [
         ...L.map((l) => `• ${l.q} × ${l.p.name} (${ksh(l.p.price)} each) = ${ksh(l.sub)}`),
         `Total: ${ksh(total)}`,
         "",
@@ -115,6 +112,8 @@
         d.get("address") ? `Location: ${d.get("address")}` : null,
         d.get("notes") ? `Notes: ${d.get("notes")}` : null,
       ].filter((x) => x !== null).join("\n");
+      if (e.submitter && e.submitter.value === "pay") { pay(d, e.submitter, details); return; }
+      const text = "Hello Riara Tea, I'd like to order:\n\n" + details;
       if (e.submitter && e.submitter.value === "email") {
         location.href = `mailto:${S.email}?subject=${encodeURIComponent("Tea order – " + d.get("name"))}&body=${encodeURIComponent(text)}`;
       } else {
@@ -127,10 +126,15 @@
   const payBox = form && form.querySelector("[data-pay]");
   if (payBox && S.paymentsUrl) payBox.hidden = false;
 
-  async function pay(d, btn) {
+  async function pay(d, btn, details) {
     const err = payBox.querySelector(".pay-error");
     const label = btn.textContent;
     err.textContent = "";
+    if (!d.get("email")) {
+      err.textContent = "Please enter your email address so we can send your receipt.";
+      form.querySelector("[name=email]").focus();
+      return;
+    }
     btn.disabled = true;
     btn.textContent = "Opening secure payment…";
     try {
@@ -139,6 +143,7 @@
       const res = await fetch(S.paymentsUrl + "/checkout.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const out = await res.json().catch(() => ({}));
       if (!res.ok || !out.redirect_url) throw new Error(out.error || "We could not start the payment.");
+      window.saveReceipt(out.ref, details);
       location.href = out.redirect_url;
     } catch (ex) {
       err.textContent = (ex.message || "We could not start the payment.") + " You can also send your order by WhatsApp below.";
@@ -161,7 +166,7 @@
     };
     const m = msgs[result];
     if (m) {
-      notice.innerHTML = `<strong>${m[0]}</strong>${m[1]}`;
+      notice.innerHTML = `<strong>${m[0]}</strong>${m[1]}` + (result === "success" ? window.receiptButton(ref, "order") : "");
       notice.classList.toggle("is-failed", result === "failed");
       notice.hidden = false;
       if (result === "success") basket = {};

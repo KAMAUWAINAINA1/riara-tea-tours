@@ -28,4 +28,21 @@ return [
     // Paid-order emails go here. From address must be a mailbox on this server.
     'notify_email' => 'info@riarateatours.co.ke',
     'mail_from'    => 'Riara Tea <info@riarateatours.co.ke>',
+
+    // Automatic WhatsApp messages (optional): WhatsApp Business Cloud API from Meta.
+    // Leave 'token' empty to turn them off. Create two UTILITY templates in
+    // WhatsApp Manager, language English, each with 3 body variables:
+    //   riara_payment_customer:
+    //     Hello {{1}}, thank you! We've received your payment for your {{2}}.
+    //     Details: {{3}}. We'll be in touch shortly. Riara Tea Tours
+    //   riara_payment_business:
+    //     New online payment from {{1}}: {{2}}. Details: {{3}}
+    'whatsapp' => [
+        'token'             => '',               // permanent System User access token
+        'phone_number_id'   => '',               // from WhatsApp Manager → API setup
+        'business_to'       => '254727493319',   // who at Riara gets the alerts (must differ from the sending number)
+        'template_customer' => 'riara_payment_customer',
+        'template_business' => 'riara_payment_business',
+        'language'          => 'en',
+    ],
 ];
